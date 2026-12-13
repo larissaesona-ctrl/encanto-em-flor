@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Encanto em Flor — Gestão Premium</title>
-  
+  <title>Encanto em Flor — Gestão Premium em Tempo Real</title>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
+
   <!-- Google Fonts (Playfair Display + Plus Jakarta Sans) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- React & Babel (Arquivo Único Sem Build) -->
+  <!-- React & Babel (Arquivo Único Profissional) -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -49,12 +49,12 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { 
-      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, setDoc, onSnapshot 
+    import {
+      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, setDoc, onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyCXr987Rx8LPZMeDFXLqNQeMRultC5tdFk",
+      apiKey: "AIzaSyAPphkcPPiRkZxJ2CMLHtYymLdDf8gAxh4",
       authDomain: "encanto-em-flor.firebaseapp.com",
       projectId: "encanto-em-flor",
       storageBucket: "encanto-em-flor.firebasestorage.app",
@@ -130,6 +130,9 @@
     const WhatsAppIcon = () => (
       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
     );
+    const DownloadIcon = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    );
 
     const BrandLogo = ({ src, sizeClass = "w-20 h-20" }) => {
       const [imgError, setImgError] = useState(false);
@@ -141,11 +144,11 @@
       return (
         <div className={`${sizeClass} rounded-full border-2 border-[#CFA86A] bg-[#F9F6F0] shadow-md overflow-hidden flex items-center justify-center relative shrink-0`}>
           {!imgError ? (
-            <img 
-              src={src || "logo.jpg"} 
-              alt="Encanto em Flor" 
+            <img
+              src={src || "logo.jpg"}
+              alt="Encanto em Flor"
               onError={() => setImgError(true)}
-              className="w-full h-full object-cover" 
+              className="w-full h-full object-cover"
             />
           ) : (
             <div className="flex flex-col items-center justify-center text-[#2C422E] select-none">
@@ -159,20 +162,30 @@
 
     const buildWhatsAppUrl = (phone, clientName, items, date, time) => {
       const digits = String(phone || '').replace(/\D/g, '');
-      if (!digits) return null;
-      const fullPhone = digits.startsWith('55') && digits.length >= 12 ? digits : `55${digits}`;
+      const fullPhone = digits ? (digits.startsWith('55') && digits.length >= 12 ? digits : `55${digits}`) : '';
       const timePart = time ? ` às ${time}` : '';
       const msg = `Olá ${clientName}! 🌸 Aqui é da *Encanto em Flor*. Passando para avisar que a sua encomenda (*${items}*) agendada para ${date}${timePart} já está prontinha! ✨`;
-      return `https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`;
+      return fullPhone
+        ? `https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
     };
 
+    // Caminho oficial único na nuvem para todos os dispositivos (notebook dela + seu PC/celular)
     const appId = 'encanto-em-flor-prod';
 
     function App() {
       const [fbReady, setFbReady] = useState(!!window.FB);
-      const [user, setUser] = useState(null);
-      const [cloudConnected, setCloudConnected] = useState(false);
+      const [cloudStatus, setCloudStatus] = useState('connecting'); // 'connecting' | 'connected' | 'error'
+      const [cloudErrorMsg, setCloudErrorMsg] = useState('');
+      const [lastSyncTime, setLastSyncTime] = useState('');
       const [activeTab, setActiveTab] = useState('dashboard');
+
+      // Toast elegante (sem alert())
+      const [toast, setToast] = useState(null);
+      const showToast = (message, type = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3800);
+      };
 
       const [transactions, setTransactions] = useState([]);
       const [inventory, setInventory] = useState([]);
@@ -186,13 +199,8 @@
       const [inWelcomeScreen, setInWelcomeScreen] = useState(true);
       const [showAdminModal, setShowAdminModal] = useState(false);
       const [adminPass, setAdminPass] = useState('');
-
-      const [notifPermission, setNotifPermission] = useState(() => {
-        if (typeof Notification !== 'undefined') return Notification.permission;
-        return 'unsupported';
-      });
-      const notifiedSessionRef = useRef(false);
-      const migratedRef = useRef(false);
+      const [showTodayAlertModal, setShowTodayAlertModal] = useState(false);
+      const alertShownRef = useRef(false);
 
       const [logoImg, setLogoImg] = useState(() => {
         try { return localStorage.getItem('ef_client_custom_logo') || 'logo.jpg'; } catch { return 'logo.jpg'; }
@@ -208,206 +216,220 @@
         return () => window.removeEventListener('firebase-ready', handler);
       }, []);
 
+      // CONEXÃO PROFISSIONAL EM TEMPO REAL COM FIRESTORE (SEM BUG DE APAGAR DADOS)
       useEffect(() => {
         if (!fbReady || !window.FB) return;
-        const { auth, signInAnonymously } = window.FB;
-        signInAnonymously(auth)
-          .then(res => {
-            setUser(res.user);
-          })
-          .catch(() => {
-            setUser({ uid: 'local-user' });
-          });
-      }, [fbReady]);
-
-      // Migra automaticamente itens salvos localmente no celular para a nuvem assim que conectar
-      const syncLocalToCloud = async () => {
-        if (!window.FB || !user || user.uid === 'local-user' || migratedRef.current) return;
-        migratedRef.current = true;
-        const { db, collection, addDoc } = window.FB;
+        const { auth, db, signInAnonymously, collection, onSnapshot } = window.FB;
         const basePath = ['artifacts', appId, 'public', 'data'];
 
-        const map = [
-          { key: 'ef_trans', col: 'transactions' },
-          { key: 'ef_inv', col: 'inventory' },
-          { key: 'ef_prod', col: 'products' },
-          { key: 'ef_orders', col: 'orders' }
-        ];
+        let unsubs = [];
+        let isCancelled = false;
 
-        for (const item of map) {
-          try {
-            const raw = JSON.parse(localStorage.getItem(item.key) || '[]');
-            const localOnly = raw.filter(r => String(r.id || '').startsWith('local_'));
-            if (localOnly.length > 0) {
-              for (const entry of localOnly) {
-                const { id, ...cleanData } = entry;
-                await addDoc(collection(db, ...basePath, item.col), cleanData);
-              }
-              const remaining = raw.filter(r => !String(r.id || '').startsWith('local_'));
-              localStorage.setItem(item.key, JSON.stringify(remaining));
+        const startListeners = () => {
+          if (isCancelled) return;
+
+          const handleError = (err) => {
+            console.error('Erro Firestore:', err);
+            setCloudStatus('error');
+            if (err && err.code === 'permission-denied') {
+              setCloudErrorMsg('Permissão negada no Firebase (Regras do Firestore expiradas ou bloqueadas).');
+            } else {
+              setCloudErrorMsg(err?.message || 'Falha de conexão com a nuvem.');
             }
-          } catch (e) {}
+          };
+
+          const markSynced = () => {
+            setCloudStatus('connected');
+            setCloudErrorMsg('');
+            setLastSyncTime(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+          };
+
+          const unsubTrans = onSnapshot(
+            collection(db, ...basePath, 'transactions'),
+            (snap) => {
+              markSynced();
+              const list = snap.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              setTransactions(list);
+            },
+            handleError
+          );
+
+          const unsubInv = onSnapshot(
+            collection(db, ...basePath, 'inventory'),
+            (snap) => {
+              markSynced();
+              const list = snap.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+              setInventory(list);
+            },
+            handleError
+          );
+
+          const unsubProd = onSnapshot(
+            collection(db, ...basePath, 'products'),
+            (snap) => {
+              markSynced();
+              const list = snap.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+              setProducts(list);
+            },
+            handleError
+          );
+
+          const unsubOrders = onSnapshot(
+            collection(db, ...basePath, 'orders'),
+            (snap) => {
+              markSynced();
+              const list = snap.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              setOrders(list);
+            },
+            handleError
+          );
+
+          const unsubAdmin = onSnapshot(
+            collection(db, ...basePath, 'admin_config'),
+            (snap) => {
+              const statusDoc = snap.docs.find(d => d.id === 'status');
+              if (statusDoc) {
+                const data = statusDoc.data();
+                const blocked = !!data.blocked;
+                setIsAppBlocked(blocked);
+                localStorage.setItem('ef_admin_blocked', blocked ? 'true' : 'false');
+                if (data.logoUrl) {
+                  setLogoImg(data.logoUrl);
+                }
+              }
+            },
+            () => {}
+          );
+
+          unsubs = [unsubTrans, unsubInv, unsubProd, unsubOrders, unsubAdmin];
+        };
+
+        // Tenta login anônimo se estiver habilitado; se não estiver, conecta direto no Firestore mesmo assim!
+        signInAnonymously(auth)
+          .catch(() => {})
+          .finally(() => startListeners());
+
+        return () => {
+          isCancelled = true;
+          unsubs.forEach(u => { try { u(); } catch {} });
+        };
+      }, [fbReady]);
+
+      // Aviso automático de encomendas de hoje
+      useEffect(() => {
+        if (alertShownRef.current || orders.length === 0) return;
+        const todayPt = new Date().toLocaleDateString('pt-BR');
+        const todayPending = orders.filter(o => o.date === todayPt && o.status === 'pendente');
+        if (todayPending.length > 0) {
+          alertShownRef.current = true;
+          setShowTodayAlertModal(true);
+        }
+      }, [orders]);
+
+      // GRAVAÇÃO SEGURA EXCLUSIVAMENTE NA NUVEM (COM AVISO REAL SE FALHAR)
+      const saveData = async (colName, data, id = null) => {
+        if (!window.FB) {
+          showToast('Sistema ainda conectando à nuvem. Aguarde 2 segundos.', 'error');
+          return false;
+        }
+        try {
+          const { db, collection, addDoc, updateDoc, doc } = window.FB;
+          const payload = { ...data, updatedAt: Date.now() };
+          if (!id) payload.createdAt = Date.now();
+
+          if (id) {
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id), payload);
+          } else {
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', colName), payload);
+          }
+          setCloudStatus('connected');
+          setCloudErrorMsg('');
+          showToast('Salvo na nuvem em tempo real! ✓');
+          return true;
+        } catch (err) {
+          console.error('Erro ao salvar no Firestore:', err);
+          setCloudStatus('error');
+          const msg = err?.code === 'permission-denied'
+            ? 'Erro: Firebase bloqueou a gravação (verifique as Regras do Firestore).'
+            : 'Erro ao salvar na nuvem! Verifique sua internet e tente novamente.';
+          setCloudErrorMsg(msg);
+          showToast(msg, 'error');
+          return false;
         }
       };
 
-      useEffect(() => {
-        if (!user) return;
-
+      const deleteData = async (colName, id) => {
+        if (!window.FB || !id) return;
         try {
-          setTransactions(JSON.parse(localStorage.getItem('ef_trans') || '[]'));
-          setInventory(JSON.parse(localStorage.getItem('ef_inv') || '[]'));
-          setProducts(JSON.parse(localStorage.getItem('ef_prod') || '[]'));
-          setOrders(JSON.parse(localStorage.getItem('ef_orders') || '[]'));
-        } catch (e) {}
-
-        if (!window.FB || user.uid === 'local-user') return;
-        const { db, collection, onSnapshot } = window.FB;
-        const basePath = ['artifacts', appId, 'public', 'data'];
-
-        const unsubTrans = onSnapshot(collection(db, ...basePath, 'transactions'), (snap) => {
-          setCloudConnected(true);
-          syncLocalToCloud();
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          setTransactions(list);
-          localStorage.setItem('ef_trans', JSON.stringify(list));
-        });
-
-        const unsubInv = onSnapshot(collection(db, ...basePath, 'inventory'), (snap) => {
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          setInventory(list);
-          localStorage.setItem('ef_inv', JSON.stringify(list));
-        });
-
-        const unsubProd = onSnapshot(collection(db, ...basePath, 'products'), (snap) => {
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          setProducts(list);
-          localStorage.setItem('ef_prod', JSON.stringify(list));
-        });
-
-        const unsubOrders = onSnapshot(collection(db, ...basePath, 'orders'), (snap) => {
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          setOrders(list);
-          localStorage.setItem('ef_orders', JSON.stringify(list));
-        });
-
-        const unsubAdmin = onSnapshot(collection(db, ...basePath, 'admin_config'), (snap) => {
-          const statusDoc = snap.docs.find(d => d.id === 'status');
-          if (statusDoc) {
-            const blocked = !!statusDoc.data().blocked;
-            setIsAppBlocked(blocked);
-            localStorage.setItem('ef_admin_blocked', blocked ? 'true' : 'false');
-          }
-        });
-
-        return () => {
-          unsubTrans();
-          unsubInv();
-          unsubProd();
-          unsubOrders();
-          unsubAdmin();
-        };
-      }, [user]);
-
-      // Notificação automática de encomendas para hoje
-      useEffect(() => {
-        if (typeof Notification === 'undefined') return;
-        if (Notification.permission !== 'granted') return;
-        if (notifiedSessionRef.current || orders.length === 0) return;
-
-        const todayPt = new Date().toLocaleDateString('pt-BR');
-        const todayPending = orders.filter(o => o.date === todayPt && o.status === 'pendente');
-
-        if (todayPending.length > 0) {
-          notifiedSessionRef.current = true;
-          const names = todayPending.map(o => o.clientName).join(', ');
-          try {
-            new Notification('🌸 Encanto em Flor — Entregas de Hoje', {
-              body: `Hoje você tem ${todayPending.length} encomenda(s) para entregar (${names}).`,
-              icon: logoImg || 'logo.jpg'
-            });
-          } catch (e) {}
-        }
-      }, [orders, logoImg]);
-
-      const requestNotifications = async () => {
-        if (typeof Notification === 'undefined') {
-          alert('Seu navegador não suporta notificações nativas, mas os alertas continuam aparecendo no topo do Resumo.');
-          return;
-        }
-        const perm = await Notification.requestPermission();
-        setNotifPermission(perm);
-        if (perm === 'granted') {
-          const todayPt = new Date().toLocaleDateString('pt-BR');
-          const todayPending = orders.filter(o => o.date === todayPt && o.status === 'pendente');
-          const bodyMsg = todayPending.length > 0
-            ? `Hoje você tem ${todayPending.length} encomenda(s) para entregar!`
-            : 'Alertas ativados! Você será avisada sempre que tiver entregas no dia.';
-          try {
-            new Notification('🌸 Encanto em Flor', { body: bodyMsg, icon: logoImg || 'logo.jpg' });
-          } catch (e) {}
+          const { db, deleteDoc, doc } = window.FB;
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id));
+          showToast('Registro excluído da nuvem.');
+        } catch (err) {
+          console.error('Erro ao excluir:', err);
+          showToast('Erro ao excluir da nuvem. Verifique sua conexão.', 'error');
         }
       };
 
       const toggleBlockStatus = async (shouldBlock) => {
-        setIsAppBlocked(shouldBlock);
-        localStorage.setItem('ef_admin_blocked', shouldBlock ? 'true' : 'false');
+        if (!window.FB) return;
         try {
-          if (window.FB && user && user.uid !== 'local-user') {
-            const { db, doc, setDoc } = window.FB;
-            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'admin_config', 'status'), {
-              blocked: shouldBlock,
-              updatedAt: new Date().toISOString()
-            }, { merge: true });
-          }
-        } catch (e) {}
-      };
-
-      const saveData = async (colName, data, id = null) => {
-        try {
-          if (window.FB && user && user.uid !== 'local-user') {
-            const { db, collection, addDoc, updateDoc, doc } = window.FB;
-            if (id && !id.startsWith('local_')) {
-              await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id), data);
-            } else {
-              await addDoc(collection(db, 'artifacts', appId, 'public', 'data', colName), data);
-            }
-            return;
-          }
-        } catch (e) {}
-
-        const keyMap = { transactions: 'ef_trans', inventory: 'ef_inv', products: 'ef_prod', orders: 'ef_orders' };
-        const lKey = keyMap[colName];
-        let current = JSON.parse(localStorage.getItem(lKey) || '[]');
-        if (id) {
-          current = current.map(item => item.id === id ? { ...item, ...data } : item);
-        } else {
-          current.push({ id: 'local_' + Date.now(), ...data });
+          const { db, doc, setDoc } = window.FB;
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'admin_config', 'status'), {
+            blocked: shouldBlock,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+          setIsAppBlocked(shouldBlock);
+          localStorage.setItem('ef_admin_blocked', shouldBlock ? 'true' : 'false');
+          showToast(shouldBlock ? '🔒 App bloqueado remotamente!' : '🔓 App liberado na nuvem!');
+        } catch (err) {
+          showToast('Não foi possível alterar bloqueio na nuvem (erro de permissão).', 'error');
         }
-        localStorage.setItem(lKey, JSON.stringify(current));
-        if (colName === 'transactions') setTransactions(current);
-        if (colName === 'inventory') setInventory(current);
-        if (colName === 'products') setProducts(current);
-        if (colName === 'orders') setOrders(current);
       };
 
-      const deleteData = async (colName, id) => {
+      const testCloudWrite = async () => {
+        if (!window.FB) return;
         try {
-          if (window.FB && user && user.uid !== 'local-user' && !id.startsWith('local_')) {
-            const { db, deleteDoc, doc } = window.FB;
-            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id));
-            return;
-          }
-        } catch (e) {}
+          const { db, doc, setDoc } = window.FB;
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'admin_config', 'healthcheck'), {
+            lastTest: new Date().toLocaleString('pt-BR'),
+            status: 'OK'
+          }, { merge: true });
+          setCloudStatus('connected');
+          setCloudErrorMsg('');
+          showToast('✅ Teste aprovado! Leitura e gravação na nuvem 100% operacionais.');
+        } catch (err) {
+          setCloudStatus('error');
+          setCloudErrorMsg('Permissão negada no Firebase! Atualize as Regras do Firestore.');
+          showToast('❌ Falha no teste: Firebase recusou a gravação (permission-denied).', 'error');
+        }
+      };
 
-        const keyMap = { transactions: 'ef_trans', inventory: 'ef_inv', products: 'ef_prod', orders: 'ef_orders' };
-        const lKey = keyMap[colName];
-        let current = JSON.parse(localStorage.getItem(lKey) || '[]');
-        current = current.filter(item => item.id !== id);
-        localStorage.setItem(lKey, JSON.stringify(current));
-        if (colName === 'transactions') setTransactions(current);
-        if (colName === 'inventory') setInventory(current);
-        if (colName === 'products') setProducts(current);
-        if (colName === 'orders') setOrders(current);
+      // Exportar Backup completo JSON (segurança extra no notebook)
+      const exportFullBackupJson = () => {
+        const payload = {
+          app: 'Encanto em Flor',
+          exportedAt: new Date().toISOString(),
+          orders,
+          products,
+          inventory,
+          transactions
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup_encanto_em_flor_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('💾 Backup completo baixado no computador!');
       };
 
       const handleLogoUpload = (e) => {
@@ -416,15 +438,25 @@
         const reader = new FileReader();
         reader.onload = (event) => {
           const img = new Image();
-          img.onload = () => {
+          img.onload = async () => {
             const canvas = document.createElement('canvas');
-            canvas.width = 300;
-            canvas.height = 300;
+            canvas.width = 240;
+            canvas.height = 240;
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, 300, 300);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            ctx.drawImage(img, 0, 0, 240, 240);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
             setLogoImg(dataUrl);
-            try { localStorage.setItem('ef_client_custom_logo', dataUrl); } catch (err) {}
+            try { localStorage.setItem('ef_client_custom_logo', dataUrl); } catch {}
+            // Salva também na nuvem para aparecer no notebook dela e no seu!
+            try {
+              if (window.FB) {
+                const { db, doc, setDoc } = window.FB;
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'admin_config', 'status'), {
+                  logoUrl: dataUrl
+                }, { merge: true });
+                showToast('🌸 Logo atualizada na nuvem!');
+              }
+            } catch {}
           };
           img.src = event.target.result;
         };
@@ -457,6 +489,32 @@
         return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
       };
 
+      // Selo de status real da nuvem
+      const CloudStatusPill = () => {
+        if (cloudStatus === 'connected') {
+          return (
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Nuvem Tempo Real {lastSyncTime ? `• ${lastSyncTime}` : ''}</span>
+            </span>
+          );
+        }
+        if (cloudStatus === 'error') {
+          return (
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-red-700 bg-red-50 px-3 py-1.5 rounded-full border border-red-200">
+              <span className="w-2 h-2 rounded-full bg-red-600"></span>
+              <span>Erro na Nuvem (Ver Admin)</span>
+            </span>
+          );
+        }
+        return (
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-200">
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+            <span>Conectando à Nuvem...</span>
+          </span>
+        );
+      };
+
       const AdminModalContent = () => {
         const [clientList, setClientList] = useState(() => {
           try { return JSON.parse(localStorage.getItem('ef_admin_clients') || '[]'); } catch { return []; }
@@ -480,6 +538,40 @@
 
         return (
           <div className="space-y-4 pt-2">
+            {/* Diagnóstico & Backup Profissional */}
+            <div className="bg-[#FDFBF7] p-4 rounded-2xl border border-[#CFA86A]/40 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-[#2C422E] uppercase">☁️ Saúde da Nuvem & Backup</h4>
+                <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${cloudStatus === 'connected' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                  {cloudStatus === 'connected' ? 'ONLINE' : 'ATENÇÃO'}
+                </span>
+              </div>
+              {cloudErrorMsg && (
+                <p className="text-[11px] bg-red-50 text-red-700 p-2.5 rounded-xl border border-red-200 font-semibold">
+                  ⚠️ {cloudErrorMsg}
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={testCloudWrite}
+                  className="py-2.5 px-3 bg-[#2C422E] text-white font-bold text-xs rounded-xl hover:opacity-95 cursor-pointer"
+                >
+                  🔍 Testar Nuvem Agora
+                </button>
+                <button
+                  type="button"
+                  onClick={exportFullBackupJson}
+                  className="py-2.5 px-3 bg-[#CFA86A] text-white font-bold text-xs rounded-xl hover:opacity-95 cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <DownloadIcon /> <span>Baixar Backup</span>
+                </button>
+              </div>
+              <p className="text-[10px] text-gray-500">
+                Totais sincronizados agora: <strong>{orders.length}</strong> pedidos • <strong>{products.length}</strong> produtos • <strong>{inventory.length}</strong> insumos • <strong>{transactions.length}</strong> lançamentos.
+              </p>
+            </div>
+
             <div className="bg-[#FDFBF7] p-4 rounded-2xl border border-[#CFA86A]/30 space-y-2 text-center">
               <h4 className="text-xs font-bold text-[#2C422E] uppercase">🌸 Logo da Loja</h4>
               <div className="flex items-center justify-center gap-3 pt-1">
@@ -488,23 +580,12 @@
                   Substituir Logo
                   <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
                 </label>
-                {logoImg !== 'logo.jpg' && (
-                  <button
-                    onClick={() => {
-                      localStorage.removeItem('ef_client_custom_logo');
-                      setLogoImg('logo.jpg');
-                    }}
-                    className="text-[10px] text-gray-500 underline"
-                  >
-                    Restaurar Padrão
-                  </button>
-                )}
               </div>
             </div>
 
             <div className="bg-[#FDFBF7] p-4 rounded-2xl border border-[#CFA86A]/30 space-y-3">
               <div className="flex justify-between items-center bg-white p-3 rounded-xl border">
-                <span className="text-xs font-bold text-[#2C422E]">Status na Nuvem:</span>
+                <span className="text-xs font-bold text-[#2C422E]">Status do Acesso:</span>
                 <span className={`text-xs font-extrabold px-3 py-1 rounded-full ${isAppBlocked ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-700'}`}>
                   {isAppBlocked ? '🔴 BLOQUEADO' : '🟢 LIBERADO'}
                 </span>
@@ -512,14 +593,14 @@
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => toggleBlockStatus(true)}
-                  className={`py-3 text-white font-bold text-xs rounded-xl shadow-sm ${isAppBlocked ? 'bg-gray-300 cursor-not-allowed' : 'bg-red-600 hover:bg-red-700'}`}
+                  className={`py-3 text-white font-bold text-xs rounded-xl shadow-sm ${isAppBlocked ? 'bg-gray-300 cursor-not-allowed' : 'bg-red-600 hover:bg-red-700 cursor-pointer'}`}
                   disabled={isAppBlocked}
                 >
                   🔒 Bloquear App
                 </button>
                 <button
                   onClick={() => toggleBlockStatus(false)}
-                  className={`py-3 text-white font-bold text-xs rounded-xl shadow-sm ${!isAppBlocked ? 'bg-gray-300 cursor-not-allowed' : 'bg-[#4A634D] hover:bg-green-800'}`}
+                  className={`py-3 text-white font-bold text-xs rounded-xl shadow-sm ${!isAppBlocked ? 'bg-gray-300 cursor-not-allowed' : 'bg-[#4A634D] hover:bg-green-800 cursor-pointer'}`}
                   disabled={!isAppBlocked}
                 >
                   🔓 Liberar App
@@ -534,7 +615,7 @@
                   <input type="text" placeholder="Nome da cliente" className="w-1/2 p-2.5 bg-white border rounded-xl text-xs" value={newCName} onChange={e => setNewCName(e.target.value)} />
                   <input type="date" className="w-1/2 p-2.5 bg-white border rounded-xl text-xs" value={newCDate} onChange={e => setNewCDate(e.target.value)} />
                 </div>
-                <button onClick={addClient} className="w-full py-2 bg-[#2C422E] text-white rounded-xl text-xs font-bold">Adicionar Lembrete</button>
+                <button onClick={addClient} className="w-full py-2 bg-[#2C422E] text-white rounded-xl text-xs font-bold cursor-pointer">Adicionar Lembrete</button>
                 <div className="max-h-36 overflow-y-auto space-y-2 pt-1">
                   {clientList.map(c => {
                     const delivery = new Date(c.deliveryDate);
@@ -550,7 +631,7 @@
                             {isExpired ? '⚠️ Vencido!' : `Vence em ${diffDays} dias`}
                           </span>
                         </div>
-                        <button onClick={() => removeClient(c.id)} className="text-gray-300 hover:text-red-500 p-1"><TrashIcon /></button>
+                        <button onClick={() => removeClient(c.id)} className="text-gray-300 hover:text-red-500 p-1 cursor-pointer"><TrashIcon /></button>
                       </div>
                     );
                   })}
@@ -567,7 +648,7 @@
             <div className="bg-white text-gray-800 p-6 rounded-3xl w-full max-w-md space-y-4 shadow-2xl border max-h-[90vh] overflow-y-auto text-left">
               <div className="flex justify-between items-center">
                 <h3 className="font-serif font-bold text-lg text-[#2C422E]">Painel Administrativo</h3>
-                <button onClick={() => setShowAdminModal(false)} className="text-gray-400 hover:text-gray-600 font-bold text-sm px-2 py-1">✕</button>
+                <button onClick={() => setShowAdminModal(false)} className="text-gray-400 hover:text-gray-600 font-bold text-sm px-2 py-1 cursor-pointer">✕</button>
               </div>
               <input
                 type="password"
@@ -580,8 +661,8 @@
                 <AdminModalContent />
               ) : (
                 <button
-                  onClick={() => { if (adminPass !== 'Heitor-13') alert('Senha incorreta!'); }}
-                  className="w-full py-3 bg-gray-200 text-gray-600 font-bold text-xs rounded-2xl hover:bg-gray-300 transition"
+                  onClick={() => { if (adminPass !== 'Heitor-13') showToast('Senha incorreta!', 'error'); }}
+                  className="w-full py-3 bg-gray-200 text-gray-600 font-bold text-xs rounded-2xl hover:bg-gray-300 transition cursor-pointer"
                 >
                   Validar Senha
                 </button>
@@ -591,9 +672,21 @@
         )
       );
 
+      // Toast flutuante global
+      const renderToast = () => toast && (
+        <div className={`fixed top-5 right-5 z-[100] px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold border transition-all ${
+          toast.type === 'error'
+            ? 'bg-red-600 text-white border-red-400'
+            : 'bg-[#2C422E] text-[#FDFBF7] border-[#CFA86A]'
+        }`}>
+          {toast.message}
+        </div>
+      );
+
       if (isAppBlocked) {
         return (
           <div className="min-h-screen bg-[#2C422E] flex flex-col items-center justify-center p-6 text-center font-sans relative text-white">
+            {renderToast()}
             <div className="max-w-md w-full flex flex-col items-center">
               <div
                 onClick={() => {
@@ -621,19 +714,69 @@
       }
 
       if (inWelcomeScreen) {
+        const todayPt = new Date().toLocaleDateString('pt-BR');
+        const todayPendingOrders = orders.filter(o => o.date === todayPt && o.status === 'pendente');
+
         return (
           <div className="min-h-screen bg-[#F9F6F0] flex flex-col items-center justify-between p-6 md:p-10 text-center font-sans relative">
-            <div className="w-full max-w-4xl flex justify-between items-center pt-2">
-              <span className="text-[11px] font-bold text-[#4A634D] bg-white/80 px-3 py-1.5 rounded-full border border-[#CFA86A]/30">
-                {cloudConnected ? '☁️ Nuvem Conectada' : '🌸 Modo Local / Pronto'}
-              </span>
+            {renderToast()}
+            <div className="w-full max-w-5xl flex justify-between items-center pt-2">
+              <CloudStatusPill />
               <button
                 onClick={() => setShowAdminModal(true)}
-                className="bg-[#2C422E] text-[#CFA86A] text-xs font-bold px-4 py-2 rounded-xl shadow-md flex items-center gap-1.5 border border-[#CFA86A]/40 hover:opacity-95"
+                className="bg-[#2C422E] text-[#CFA86A] text-xs font-bold px-4 py-2 rounded-xl shadow-md flex items-center gap-1.5 border border-[#CFA86A]/40 hover:opacity-95 cursor-pointer"
               >
                 <LockIcon /> <span>Admin</span>
               </button>
             </div>
+
+            {cloudStatus === 'error' && (
+              <div className="w-full max-w-xl bg-red-50 border border-red-200 text-red-800 rounded-2xl p-3.5 text-xs font-semibold mt-4">
+                ⚠️ {cloudErrorMsg} Abra o botão <strong>Admin</strong> no topo para testar a conexão.
+              </div>
+            )}
+
+            {showTodayAlertModal && todayPendingOrders.length > 0 && (
+              <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-5">
+                <div className="bg-white rounded-[2rem] w-full max-w-md p-6 shadow-2xl border-2 border-[#CFA86A] text-center space-y-4">
+                  <div className="w-14 h-14 mx-auto rounded-full bg-[#2C422E] text-[#CFA86A] flex items-center justify-center shadow-md">
+                    <BellIcon />
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#D9888E]">Aviso Automático • {todayPt}</span>
+                    <h3 className="text-2xl font-serif font-extrabold text-[#2C422E] mt-1">
+                      Você tem {todayPendingOrders.length} encomenda(s) hoje!
+                    </h3>
+                  </div>
+                  <div className="bg-[#FDFBF7] p-3.5 rounded-2xl border border-[#CFA86A]/30 text-left space-y-2 max-h-48 overflow-y-auto">
+                    {todayPendingOrders.map(o => (
+                      <div key={o.id} className="text-xs border-b border-gray-100 last:border-0 pb-1.5 last:pb-0">
+                        <span className="font-extrabold text-[#2C422E] block">{o.clientName} {o.time ? `• ⏰ ${o.time}` : ''}</span>
+                        <span className="text-gray-600">{o.items}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-2.5 pt-1">
+                    <button
+                      onClick={() => setShowTodayAlertModal(false)}
+                      className="w-1/2 py-3 rounded-2xl bg-gray-100 text-gray-600 font-bold text-xs hover:bg-gray-200 transition cursor-pointer"
+                    >
+                      Fechar
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowTodayAlertModal(false);
+                        setInWelcomeScreen(false);
+                        setActiveTab('pedidos');
+                      }}
+                      className="w-1/2 py-3 rounded-2xl bg-[#2C422E] text-white font-bold text-xs shadow-md hover:opacity-95 transition cursor-pointer"
+                    >
+                      Ver Pedidos 🌸
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-col items-center space-y-6 my-auto max-w-md">
               <BrandLogo src={logoImg} sizeClass="w-36 h-36 md:w-44 md:h-44 shadow-xl border-4" />
@@ -642,18 +785,13 @@
                 <p className="text-[#D9888E] text-xs font-bold uppercase tracking-[0.25em] mt-2">GESTÃO PREMIUM</p>
               </div>
               <p className="text-gray-500 text-sm md:text-base leading-relaxed">
-                Seu espaço exclusivo para organizar encomendas, estoque e finanças do seu ateliê com praticidade.
+                Seu espaço exclusivo para organizar encomendas, estoque e finanças do seu ateliê com sincronização em tempo real na nuvem.
               </p>
             </div>
 
             <div className="w-full max-w-sm pb-6">
               <button
-                onClick={() => {
-                  if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-                    Notification.requestPermission().then(p => setNotifPermission(p));
-                  }
-                  setInWelcomeScreen(false);
-                }}
+                onClick={() => setInWelcomeScreen(false)}
                 className="w-full py-4 bg-[#2C422E] text-[#FDFBF7] font-bold rounded-2xl shadow-xl text-base tracking-wide hover:bg-[#384F3B] transition-all cursor-pointer"
               >
                 Acessar Painel 🌸
@@ -683,7 +821,7 @@
           const dateString = new Date().toISOString();
           const ptDate = new Date().toLocaleDateString('pt-BR');
 
-          await saveData('transactions', {
+          const ok = await saveData('transactions', {
             type: 'saida',
             category: 'material',
             description: quickDesc.trim() || 'Gasto / Compra de Material',
@@ -692,10 +830,12 @@
             monthString: currentMonth || dateString.slice(0, 7)
           });
 
-          setIsAddingExpense(false);
-          setQuickAmount('');
-          setQuickDesc('');
-          setShowMonthExpenses(true);
+          if (ok) {
+            setIsAddingExpense(false);
+            setQuickAmount('');
+            setQuickDesc('');
+            setShowMonthExpenses(true);
+          }
         };
 
         const formatMonthYear = (yyyyMM) => {
@@ -733,14 +873,17 @@
               </div>
             )}
 
-            <div className="flex justify-between items-center bg-white/80 backdrop-blur-md p-3.5 rounded-2xl border border-[#CFA86A]/20 shadow-sm">
-              <span className="text-[#2C422E] font-serif font-bold pl-2 text-sm md:text-base">Mês de Referência:</span>
-              <input
-                type="month"
-                value={monthInput}
-                onChange={handleMonthChange}
-                className="bg-[#F9F6F0] border border-gray-200 text-[#2C422E] text-sm font-semibold rounded-xl px-3 py-2 outline-none focus:border-[#CFA86A]"
-              />
+            <div className="flex flex-wrap justify-between items-center gap-3 bg-white/80 backdrop-blur-md p-3.5 rounded-2xl border border-[#CFA86A]/20 shadow-sm">
+              <div className="flex items-center gap-3">
+                <span className="text-[#2C422E] font-serif font-bold pl-2 text-sm md:text-base">Mês de Referência:</span>
+                <input
+                  type="month"
+                  value={monthInput}
+                  onChange={handleMonthChange}
+                  className="bg-[#F9F6F0] border border-gray-200 text-[#2C422E] text-sm font-semibold rounded-xl px-3 py-2 outline-none focus:border-[#CFA86A]"
+                />
+              </div>
+              <CloudStatusPill />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -791,7 +934,7 @@
                 <form onSubmit={handleQuickExpense} className="bg-white p-5 rounded-3xl shadow-md border border-[#D9888E]/40 space-y-3">
                   <div className="flex justify-between items-center px-1">
                     <p className="text-xs font-bold text-[#2C422E]">💸 Registrar Despesa Rápida</p>
-                    <button type="button" onClick={() => setIsAddingExpense(false)} className="text-xs text-gray-400 font-bold hover:text-gray-600">Fechar ✕</button>
+                    <button type="button" onClick={() => setIsAddingExpense(false)} className="text-xs text-gray-400 font-bold hover:text-gray-600 cursor-pointer">Fechar ✕</button>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                     <input
@@ -838,7 +981,7 @@
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-[#D9888E]">- {formatCurrency(exp.amount)}</span>
-                          <button onClick={() => deleteData('transactions', exp.id)} className="text-gray-300 hover:text-red-500"><TrashIcon /></button>
+                          <button onClick={() => deleteData('transactions', exp.id)} className="text-gray-300 hover:text-red-500 cursor-pointer"><TrashIcon /></button>
                         </div>
                       </div>
                     ))}
@@ -855,7 +998,7 @@
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-[#CFA86A]">- {formatCurrency(exp.amount)}</span>
-                          <button onClick={() => deleteData('transactions', exp.id)} className="text-gray-300 hover:text-red-500"><TrashIcon /></button>
+                          <button onClick={() => deleteData('transactions', exp.id)} className="text-gray-300 hover:text-red-500 cursor-pointer"><TrashIcon /></button>
                         </div>
                       </div>
                     ))}
@@ -871,7 +1014,7 @@
         const [isAdding, setIsAdding] = useState(false);
         const today = new Date().toISOString().split('T')[0];
         const [form, setForm] = useState({ clientName: '', whatsapp: '', items: '', time: '', sellPrice: '', totalCost: 0, status: 'pendente', date: today });
-        
+
         const [selectedProdId, setSelectedProdId] = useState('');
         const [selectedQty, setSelectedQty] = useState(1);
         const [cartItems, setCartItems] = useState([]);
@@ -932,12 +1075,12 @@
           const finalDescription = [cartSummary, extraNote].filter(Boolean).join(' • ');
 
           if (!finalDescription) {
-            alert('Selecione pelo menos um produto na lista ou escreva a descrição do pedido.');
+            showToast('Selecione pelo menos um produto ou digite a descrição do pedido.', 'error');
             return;
           }
 
           const dateDisplay = form.date.split('-').reverse().join('/');
-          await saveData('orders', {
+          const ok = await saveData('orders', {
             clientName: form.clientName,
             whatsapp: form.whatsapp,
             items: finalDescription,
@@ -950,25 +1093,22 @@
             status: 'pendente'
           });
 
-          const todayPt = new Date().toLocaleDateString('pt-BR');
-          if (dateDisplay === todayPt && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-            try {
-              new Notification('🌸 Encomenda para Hoje!', {
-                body: `Pedido de ${form.clientName} (${finalDescription}) agendado para hoje${form.time ? ` às ${form.time}` : ''}.`,
-                icon: logoImg || 'logo.jpg'
-              });
-            } catch (err) {}
+          if (ok) {
+            const todayPt = new Date().toLocaleDateString('pt-BR');
+            if (dateDisplay === todayPt) {
+              setShowTodayAlertModal(true);
+            }
+            setIsAdding(false);
+            setCartItems([]);
+            setSelectedProdId('');
+            setSelectedQty(1);
+            setForm({ clientName: '', whatsapp: '', items: '', time: '', sellPrice: '', totalCost: 0, status: 'pendente', date: today });
           }
-
-          setIsAdding(false);
-          setCartItems([]);
-          setSelectedProdId('');
-          setSelectedQty(1);
-          setForm({ clientName: '', whatsapp: '', items: '', time: '', sellPrice: '', totalCost: 0, status: 'pendente', date: today });
         };
 
         const handleCompleteOrder = async (order) => {
-          await saveData('orders', { status: 'concluido' }, order.id);
+          const ok = await saveData('orders', { status: 'concluido' }, order.id);
+          if (!ok) return;
           const ptDate = new Date().toLocaleDateString('pt-BR');
           const mStr = order.monthString || currentMonth;
 
@@ -998,26 +1138,11 @@
             <div className="flex flex-wrap justify-between items-end gap-3 mb-6">
               <div>
                 <h2 className="text-2xl md:text-3xl font-serif font-bold text-[#2C422E]">Pedidos</h2>
-                <p className="text-sm text-[#CFA86A] font-medium mt-0.5">Gerenciamento de encomendas.</p>
+                <p className="text-sm text-[#CFA86A] font-medium mt-0.5">Gerenciamento de encomendas em tempo real.</p>
               </div>
-              <div className="flex items-center gap-2">
-                {notifPermission !== 'unsupported' && (
-                  <button
-                    onClick={requestNotifications}
-                    className={`px-3.5 py-3 rounded-full text-xs font-bold border flex items-center gap-1.5 cursor-pointer transition ${
-                      notifPermission === 'granted'
-                        ? 'bg-[#4A634D]/10 text-[#4A634D] border-[#4A634D]/30'
-                        : 'bg-white text-[#2C422E] border-[#CFA86A]/40 shadow-sm hover:bg-gray-50'
-                    }`}
-                  >
-                    <BellIcon />
-                    <span>{notifPermission === 'granted' ? 'Alertas Ativos' : 'Ativar Alertas'}</span>
-                  </button>
-                )}
-                <button onClick={() => setIsAdding(!isAdding)} className="bg-[#D9888E] text-white px-4 py-3 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold cursor-pointer hover:opacity-95">
-                  <PlusIcon /> <span>Novo Pedido</span>
-                </button>
-              </div>
+              <button onClick={() => setIsAdding(!isAdding)} className="bg-[#D9888E] text-white px-5 py-3 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold cursor-pointer hover:opacity-95">
+                <PlusIcon /> <span>Novo Pedido</span>
+              </button>
             </div>
 
             {isAdding && (
@@ -1031,7 +1156,7 @@
                   <label className="text-xs font-bold text-[#2C422E] uppercase tracking-wider block">
                     🌸 Escolher Produtos do Catálogo
                   </label>
-                  
+
                   {products.length === 0 ? (
                     <p className="text-xs text-gray-500">
                       Nenhum produto cadastrado ainda. Cadastre na aba <strong>Produtos</strong> para selecionar na lista, ou digite abaixo.
@@ -1085,7 +1210,7 @@
                             <button
                               type="button"
                               onClick={() => handleRemoveCartItem(item.productId)}
-                              className="text-gray-300 hover:text-red-500 p-1"
+                              className="text-gray-300 hover:text-red-500 p-1 cursor-pointer"
                               title="Remover item"
                             >
                               <TrashIcon />
@@ -1111,15 +1236,15 @@
                   <input required type="number" step="0.01" placeholder="Valor Total da Venda (R$)" className="w-full p-3.5 bg-gray-50 border rounded-2xl text-sm font-bold text-[#2C422E]" value={form.sellPrice} onChange={e => setForm({...form, sellPrice: e.target.value})} />
                 </div>
                 <div className="flex gap-3 pt-2">
-                  <button type="button" onClick={() => setIsAdding(false)} className="w-1/2 py-3 bg-gray-100 rounded-2xl font-bold text-xs">Cancelar</button>
-                  <button type="submit" className="w-1/2 py-3 bg-[#D9888E] text-white font-bold rounded-2xl text-xs shadow-md cursor-pointer">Salvar Pedido</button>
+                  <button type="button" onClick={() => setIsAdding(false)} className="w-1/2 py-3 bg-gray-100 rounded-2xl font-bold text-xs cursor-pointer">Cancelar</button>
+                  <button type="submit" className="w-1/2 py-3 bg-[#D9888E] text-white font-bold rounded-2xl text-xs shadow-md cursor-pointer">Salvar Pedido na Nuvem</button>
                 </div>
               </form>
             )}
 
             {orders.length === 0 && (
               <div className="bg-white/60 p-8 rounded-3xl text-center text-gray-400 text-sm border border-dashed">
-                Nenhum pedido cadastrado ainda. Clique no botão <strong>+</strong> acima para adicionar.
+                Nenhum pedido cadastrado ainda. Clique no botão <strong>+ Novo Pedido</strong> acima para adicionar.
               </div>
             )}
 
@@ -1155,13 +1280,15 @@
                             <CheckIcon />
                           </button>
                         )}
-                        <button onClick={() => deleteData('orders', order.id)} className="text-gray-300 hover:text-red-500 p-1.5"><TrashIcon /></button>
+                        <button onClick={() => deleteData('orders', order.id)} className="text-gray-300 hover:text-red-500 p-1.5 cursor-pointer"><TrashIcon /></button>
                       </div>
                     </div>
 
                     {waUrl && (
                       <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-                        <span className="text-xs text-gray-500 font-medium truncate">📱 {order.whatsapp}</span>
+                        <span className="text-xs text-gray-500 font-medium truncate">
+                          {order.whatsapp ? `📱 ${order.whatsapp}` : '📱 Sem telefone salvo'}
+                        </span>
                         <a
                           href={waUrl}
                           target="_blank"
@@ -1169,7 +1296,7 @@
                           className="inline-flex items-center gap-1.5 bg-[#25D366] text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm hover:opacity-95 transition shrink-0"
                         >
                           <WhatsAppIcon />
-                          <span>Avisar no WhatsApp</span>
+                          <span>Avisar que está pronta</span>
                         </a>
                       </div>
                     )}
@@ -1187,9 +1314,11 @@
 
         const handleSave = async (e) => {
           e.preventDefault();
-          await saveData('products', { name: form.name, costPrice: Number(form.costPrice || 0), sellPrice: Number(form.sellPrice) });
-          setIsAdding(false);
-          setForm({ name: '', costPrice: '', sellPrice: '' });
+          const ok = await saveData('products', { name: form.name, costPrice: Number(form.costPrice || 0), sellPrice: Number(form.sellPrice) });
+          if (ok) {
+            setIsAdding(false);
+            setForm({ name: '', costPrice: '', sellPrice: '' });
+          }
         };
 
         return (
@@ -1199,8 +1328,8 @@
                 <h2 className="text-2xl md:text-3xl font-serif font-bold text-[#2C422E]">Produtos</h2>
                 <p className="text-sm text-[#CFA86A] font-medium mt-0.5">Catálogo de peças e valores.</p>
               </div>
-              <button onClick={() => setIsAdding(!isAdding)} className="bg-[#CFA86A] text-white px-4 py-3 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold cursor-pointer">
-                <PlusIcon /> <span className="hidden sm:inline">Novo Produto</span>
+              <button onClick={() => setIsAdding(!isAdding)} className="bg-[#CFA86A] text-white px-5 py-3 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <PlusIcon /> <span>Novo Produto</span>
               </button>
             </div>
 
@@ -1212,25 +1341,25 @@
                   <input required type="number" step="0.01" placeholder="Preço Venda (R$)" className="w-full p-3.5 bg-gray-50 border rounded-2xl text-sm font-bold" value={form.sellPrice} onChange={e => setForm({...form, sellPrice: e.target.value})} />
                 </div>
                 <div className="flex gap-3 pt-2">
-                  <button type="button" onClick={() => setIsAdding(false)} className="w-1/2 py-3 text-gray-500 font-bold bg-gray-100 rounded-2xl text-xs">Cancelar</button>
-                  <button type="submit" className="w-1/2 py-3 bg-[#CFA86A] text-white font-bold rounded-2xl text-xs">Salvar Produto</button>
+                  <button type="button" onClick={() => setIsAdding(false)} className="w-1/2 py-3 text-gray-500 font-bold bg-gray-100 rounded-2xl text-xs cursor-pointer">Cancelar</button>
+                  <button type="submit" className="w-1/2 py-3 bg-[#CFA86A] text-white font-bold rounded-2xl text-xs cursor-pointer">Salvar Produto</button>
                 </div>
               </form>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {products.map(product => (
                 <div key={product.id} className="bg-white p-5 rounded-3xl shadow-sm border flex justify-between items-center">
                   <div className="space-y-1.5">
-                    <h3 className="font-bold text-[#2C422E] text-lg">{product.name}</h3>
-                    <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-[#2C422E] text-base">{product.name}</h3>
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="bg-[#2C422E] text-white px-3 py-1 rounded-lg text-xs font-bold">Venda: {formatCurrency(product.sellPrice)}</span>
                       {product.costPrice > 0 && (
                         <span className="bg-gray-100 text-gray-600 px-2.5 py-1 rounded-lg text-xs font-semibold">Custo: {formatCurrency(product.costPrice)}</span>
                       )}
                     </div>
                   </div>
-                  <button onClick={() => deleteData('products', product.id)} className="text-gray-300 hover:text-red-500 p-2"><TrashIcon /></button>
+                  <button onClick={() => deleteData('products', product.id)} className="text-gray-300 hover:text-red-500 p-2 cursor-pointer"><TrashIcon /></button>
                 </div>
               ))}
             </div>
@@ -1244,9 +1373,11 @@
 
         const handleSave = async (e) => {
           e.preventDefault();
-          await saveData('inventory', { ...form, costPrice: Number(form.costPrice || 0) });
-          setIsAdding(false);
-          setForm({ name: '', quantity: '', unit: 'unidades', costPrice: '' });
+          const ok = await saveData('inventory', { ...form, costPrice: Number(form.costPrice || 0) });
+          if (ok) {
+            setIsAdding(false);
+            setForm({ name: '', quantity: '', unit: 'unidades', costPrice: '' });
+          }
         };
 
         return (
@@ -1256,8 +1387,8 @@
                 <h2 className="text-2xl md:text-3xl font-serif font-bold text-[#2C422E]">Estoque</h2>
                 <p className="text-sm text-[#CFA86A] font-medium mt-0.5">Materiais, fitas, papéis e insumos.</p>
               </div>
-              <button onClick={() => setIsAdding(!isAdding)} className="bg-[#2C422E] text-white px-4 py-3 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold cursor-pointer">
-                <PlusIcon /> <span className="hidden sm:inline">Novo Item</span>
+              <button onClick={() => setIsAdding(!isAdding)} className="bg-[#2C422E] text-white px-5 py-3 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <PlusIcon /> <span>Novo Item</span>
               </button>
             </div>
 
@@ -1275,8 +1406,8 @@
                   <input type="number" step="0.01" placeholder="Custo Total (R$)" className="w-full p-3.5 bg-gray-50 border rounded-2xl text-sm" value={form.costPrice} onChange={e => setForm({...form, costPrice: e.target.value})} />
                 </div>
                 <div className="flex gap-3 pt-2">
-                  <button type="button" onClick={() => setIsAdding(false)} className="w-1/2 py-3 text-gray-500 font-bold bg-gray-100 rounded-2xl text-xs">Cancelar</button>
-                  <button type="submit" className="w-1/2 py-3 bg-[#2C422E] text-white font-bold rounded-2xl text-xs">Salvar Estoque</button>
+                  <button type="button" onClick={() => setIsAdding(false)} className="w-1/2 py-3 text-gray-500 font-bold bg-gray-100 rounded-2xl text-xs cursor-pointer">Cancelar</button>
+                  <button type="submit" className="w-1/2 py-3 bg-[#2C422E] text-white font-bold rounded-2xl text-xs cursor-pointer">Salvar Estoque</button>
                 </div>
               </form>
             )}
@@ -1290,7 +1421,7 @@
                       {item.quantity} {item.unit}
                     </span>
                   </div>
-                  <button onClick={() => deleteData('inventory', item.id)} className="text-gray-300 hover:text-red-500 p-2"><TrashIcon /></button>
+                  <button onClick={() => deleteData('inventory', item.id)} className="text-gray-300 hover:text-red-500 p-2 cursor-pointer"><TrashIcon /></button>
                 </div>
               ))}
             </div>
@@ -1305,7 +1436,7 @@
         const handleAdd = async (e) => {
           e.preventDefault();
           const dateString = new Date().toISOString();
-          await saveData('transactions', {
+          const ok = await saveData('transactions', {
             type: form.type,
             category: form.type === 'saida' ? 'material' : 'venda',
             description: form.description,
@@ -1313,8 +1444,10 @@
             date: new Date().toLocaleDateString('pt-BR'),
             monthString: currentMonth || dateString.slice(0, 7)
           });
-          setIsAdding(false);
-          setForm({ type: 'entrada', description: '', amount: '' });
+          if (ok) {
+            setIsAdding(false);
+            setForm({ type: 'entrada', description: '', amount: '' });
+          }
         };
 
         const monthTrans = transactions.filter(t => !t.monthString || t.monthString === currentMonth);
@@ -1326,24 +1459,24 @@
                 <h2 className="text-2xl md:text-3xl font-serif font-bold text-[#2C422E]">Fluxo de Caixa</h2>
                 <p className="text-sm text-[#CFA86A] font-medium mt-0.5">Extrato completo de entradas e saídas.</p>
               </div>
-              <button onClick={() => setIsAdding(!isAdding)} className="bg-[#2C422E] text-white px-4 py-3 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold cursor-pointer">
-                <PlusIcon /> <span className="hidden sm:inline">Novo Lançamento</span>
+              <button onClick={() => setIsAdding(!isAdding)} className="bg-[#2C422E] text-white px-5 py-3 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <PlusIcon /> <span>Novo Lançamento</span>
               </button>
             </div>
 
             {isAdding && (
               <form onSubmit={handleAdd} className="bg-white p-5 rounded-[2rem] shadow-xl space-y-4 border">
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setForm({...form, type: 'entrada'})} className={`flex-1 py-3 rounded-xl text-xs font-bold ${form.type === 'entrada' ? 'bg-[#4A634D] text-white' : 'bg-gray-100'}`}>+ Entrada</button>
-                  <button type="button" onClick={() => setForm({...form, type: 'saida'})} className={`flex-1 py-3 rounded-xl text-xs font-bold ${form.type === 'saida' ? 'bg-[#D9888E] text-white' : 'bg-gray-100'}`}>- Saída</button>
+                  <button type="button" onClick={() => setForm({...form, type: 'entrada'})} className={`flex-1 py-3 rounded-xl text-xs font-bold cursor-pointer ${form.type === 'entrada' ? 'bg-[#4A634D] text-white' : 'bg-gray-100'}`}>+ Entrada</button>
+                  <button type="button" onClick={() => setForm({...form, type: 'saida'})} className={`flex-1 py-3 rounded-xl text-xs font-bold cursor-pointer ${form.type === 'saida' ? 'bg-[#D9888E] text-white' : 'bg-gray-100'}`}>- Saída</button>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <input required type="text" placeholder="Descrição do lançamento" className="w-full p-3.5 bg-gray-50 border rounded-2xl text-sm" value={form.description} onChange={e => setForm({...form, description: e.target.value})} />
                   <input required type="number" step="0.01" placeholder="Valor (R$)" className="w-full p-3.5 bg-gray-50 border rounded-2xl text-sm font-bold" value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} />
                 </div>
                 <div className="flex gap-3">
-                  <button type="button" onClick={() => setIsAdding(false)} className="w-1/2 py-3 bg-gray-100 rounded-2xl font-bold text-xs">Cancelar</button>
-                  <button type="submit" className="w-1/2 py-3 bg-[#2C422E] text-white font-bold rounded-2xl text-xs">Salvar Lançamento</button>
+                  <button type="button" onClick={() => setIsAdding(false)} className="w-1/2 py-3 bg-gray-100 rounded-2xl font-bold text-xs cursor-pointer">Cancelar</button>
+                  <button type="submit" className="w-1/2 py-3 bg-[#2C422E] text-white font-bold rounded-2xl text-xs cursor-pointer">Salvar Lançamento</button>
                 </div>
               </form>
             )}
@@ -1359,7 +1492,7 @@
                     <span className={`font-extrabold text-base ${t.type === 'entrada' ? 'text-[#4A634D]' : 'text-[#D9888E]'}`}>
                       {t.type === 'entrada' ? '+' : '-'} {formatCurrency(t.amount)}
                     </span>
-                    <button onClick={() => deleteData('transactions', t.id)} className="text-gray-300 hover:text-red-500"><TrashIcon /></button>
+                    <button onClick={() => deleteData('transactions', t.id)} className="text-gray-300 hover:text-red-500 cursor-pointer"><TrashIcon /></button>
                   </div>
                 </div>
               ))}
@@ -1378,12 +1511,14 @@
 
       return (
         <div className="min-h-screen bg-[#F9F6F0] font-sans text-gray-800 w-full relative pb-28 md:pb-12">
-          <header className="relative z-40 bg-[#F9F6F0]/95 backdrop-blur-xl pt-6 pb-5 px-4 md:px-8 border-b border-[#CFA86A]/25 shadow-sm rounded-b-[2rem] md:rounded-none">
-            <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+          {renderToast()}
+
+          <header className="relative z-40 bg-[#F9F6F0]/95 backdrop-blur-xl pt-5 pb-4 px-4 md:px-8 border-b border-[#CFA86A]/25 shadow-sm rounded-b-[2rem] md:rounded-none">
+            <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="w-full md:w-auto flex items-center justify-between md:justify-start gap-4">
                 <button
                   onClick={() => setInWelcomeScreen(true)}
-                  className="bg-white border border-[#CFA86A]/30 text-[#2C422E] text-xs font-bold px-3 py-2 rounded-xl shadow-sm hover:bg-gray-50"
+                  className="bg-white border border-[#CFA86A]/30 text-[#2C422E] text-xs font-bold px-3 py-2 rounded-xl shadow-sm hover:bg-gray-50 cursor-pointer"
                 >
                   ← Início
                 </button>
@@ -1398,7 +1533,7 @@
 
                 <button
                   onClick={() => setShowAdminModal(true)}
-                  className="md:hidden bg-[#2C422E] text-[#CFA86A] text-xs font-bold px-3 py-2 rounded-xl shadow-sm flex items-center gap-1"
+                  className="md:hidden bg-[#2C422E] text-[#CFA86A] text-xs font-bold px-3 py-2 rounded-xl shadow-sm flex items-center gap-1 cursor-pointer"
                 >
                   <LockIcon /> Admin
                 </button>
@@ -1433,7 +1568,65 @@
 
           {renderAdminModal()}
 
-          <main className="relative z-10 max-w-5xl mx-auto px-4 md:px-8 pt-6">
+          {showTodayAlertModal && (() => {
+            const todayPt = new Date().toLocaleDateString('pt-BR');
+            const todayPendingOrders = orders.filter(o => o.date === todayPt && o.status === 'pendente');
+            if (todayPendingOrders.length === 0) return null;
+            return (
+              <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-5">
+                <div className="bg-white rounded-[2rem] w-full max-w-md p-6 shadow-2xl border-2 border-[#CFA86A] text-center space-y-4">
+                  <div className="w-14 h-14 mx-auto rounded-full bg-[#2C422E] text-[#CFA86A] flex items-center justify-center shadow-md">
+                    <BellIcon />
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#D9888E]">Aviso Automático • {todayPt}</span>
+                    <h3 className="text-2xl font-serif font-extrabold text-[#2C422E] mt-1">
+                      Você tem {todayPendingOrders.length} encomenda(s) hoje!
+                    </h3>
+                  </div>
+                  <div className="bg-[#FDFBF7] p-3.5 rounded-2xl border border-[#CFA86A]/30 text-left space-y-2 max-h-48 overflow-y-auto">
+                    {todayPendingOrders.map(o => (
+                      <div key={o.id} className="text-xs border-b border-gray-100 last:border-0 pb-1.5 last:pb-0">
+                        <span className="font-extrabold text-[#2C422E] block">{o.clientName} {o.time ? `• ⏰ ${o.time}` : ''}</span>
+                        <span className="text-gray-600">{o.items}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-2.5 pt-1">
+                    <button
+                      onClick={() => setShowTodayAlertModal(false)}
+                      className="w-1/2 py-3 rounded-2xl bg-gray-100 text-gray-600 font-bold text-xs hover:bg-gray-200 transition cursor-pointer"
+                    >
+                      Entendi
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowTodayAlertModal(false);
+                        setActiveTab('pedidos');
+                      }}
+                      className="w-1/2 py-3 rounded-2xl bg-[#2C422E] text-white font-bold text-xs shadow-md hover:opacity-95 transition cursor-pointer"
+                    >
+                      Ir para Pedidos 🌸
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          <main className="relative z-10 max-w-6xl mx-auto px-4 md:px-8 pt-6">
+            {cloudStatus === 'error' && (
+              <div className="mb-5 bg-red-50 border border-red-200 text-red-800 rounded-2xl p-4 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
+                <span>⚠️ {cloudErrorMsg}</span>
+                <button
+                  onClick={() => setShowAdminModal(true)}
+                  className="px-3 py-1.5 bg-red-600 text-white rounded-xl font-bold cursor-pointer"
+                >
+                  Abrir Diagnóstico
+                </button>
+              </div>
+            )}
+
             {activeTab === 'dashboard' && <Dashboard />}
             {activeTab === 'pedidos' && <Orders />}
             {activeTab === 'produtos' && <Products />}
